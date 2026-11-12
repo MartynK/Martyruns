@@ -1,0 +1,129 @@
+---
+title: "Quickreport"
+author: "Dr. Kiss Márton"
+date: '2022-09-23'
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, 
+                      cached = FALSE, ###!!!
+                      warning = FALSE, 
+                      message = FALSE, 
+                      fig.align = 'center',
+                      fig.fullwidth = TRUE,
+                      out.width = '100%', 
+                      fig.asp = .75,
+                      dpi = 350 #@600: awesome pics, slow
+                      )
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+#load(here::here("iter9_figenerate.rdata"))
+source(here::here("iter9_figgenerate.r"))
+
+
+```
+
+```{r}
+
+# Dynamic predictions
+fig_9
+
+```
+
+```{r}
+
+# Simple predictions
+fig_8
+
+```
+
+```{r}
+# Correlation of random effects
+fig_1
+
+```
+
+
+```{r}
+
+# Random Intercept through time
+fig_2
+
+```
+
+
+```{r}
+
+# Random Slope through time
+fig_3
+
+```
+
+
+```{r}
+
+# Residuals 
+fig_11
+
+```
+
+```{r}
+
+# Residuals through speed
+fig_12
+
+```
+
+
+```{r}
+
+# Predictions through diff. levels
+fig_13
+
+```
+
+
+```{r}
+
+# residuals through time
+fig_14
+
+```
+
+
+Autocorrelation
+
+![](fig_4.jpg)
+
+
+
+```{r}
+
+# Example @ exercize no. 300
+
+fig_10
+
+```
+
+
+Density
+
+~![](fig_5.jpg)
+
+
+```{r}
+# Density cutoff
+fig_6
+
+```
+
+```{r}
+# Density a bit differently
+fig_7
+
+```
+
