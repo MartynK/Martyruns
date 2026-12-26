@@ -1,0 +1,80 @@
+[Params]
+Version=106
+Monitor=36
+SMode=000000000
+Date=20130302
+StartTime=22:15:44.0
+Length=00:00:08.7
+Interval=1
+Upper1=0
+Lower1=0
+Upper2=0
+Lower2=0
+Upper3=181
+Lower3=170
+Timer1=00:00:00.0
+Timer2=00:00:00.0
+Timer3=00:00:00.0
+ActiveLimit=0
+MaxHR=197
+RestHR=58
+StartDelay=0
+VO2max=39
+Weight=65
+
+[Note]
+
+[IntTimes]
+00:00:08.7	102	102	102	102
+0	0	0	0	0	0
+0	0	0	0	0
+0	0	0	0	0	0
+0	0	0	0	0	0
+
+[IntNotes]
+1	
+
+[ExtraData]
+
+[LapNames]
+1	1	
+
+[Summary-123]
+8	0	0	8	0	0
+197	0	0	58
+8	0	0	8	0	0
+197	0	0	58
+0	0	0	0	0	0
+197	0	0	58
+0	8
+
+[Summary-TH]
+8	0	0	8	0	0
+197	0	0	58
+0	8
+
+[HRZones]
+197
+190
+181
+170
+153
+136
+119
+102
+0
+0
+0
+
+[SwapTimes]
+
+[HRData]
+0
+0
+0
+0
+0
+0
+0
+0
+102

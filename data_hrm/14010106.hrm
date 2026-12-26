@@ -1,0 +1,71 @@
+[Params]
+Version=106
+Monitor=36
+SMode=000000000
+Date=20140101
+StartTime=21:24:41.0
+Length=00:00:01.1
+Interval=1
+Upper1=185
+Lower1=120
+Upper2=0
+Lower2=0
+Upper3=181
+Lower3=170
+Timer1=00:00:00.0
+Timer2=00:00:00.0
+Timer3=00:00:00.0
+ActiveLimit=0
+MaxHR=204
+RestHR=56
+StartDelay=0
+VO2max=45
+Weight=70
+
+[Note]
+
+[IntTimes]
+00:00:01.1	108	0	0	0
+0	0	0	0	0	0
+0	0	0	0	0
+0	0	0	0	0	0
+0	0	0	0	0	0
+
+[IntNotes]
+1	
+
+[ExtraData]
+
+[LapNames]
+1	1	
+
+[Summary-123]
+0	0	0	0	0	0
+204	185	120	56
+0	0	0	0	0	0
+204	0	0	56
+0	0	0	0	0	0
+204	0	0	56
+0	-1
+
+[Summary-TH]
+0	0	0	0	0	0
+204	0	0	56
+0	-1
+
+[HRZones]
+192
+185
+179
+175
+164
+157
+144
+105
+0
+0
+0
+
+[SwapTimes]
+
+[HRData]
