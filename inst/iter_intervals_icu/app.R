@@ -134,6 +134,15 @@ ui <- fluidPage(
 
       hr(),
 
+      plotOutput("speed_histogram", height = "400px"),
+
+      hr(),
+
+      h4("Speed Percentiles (>= 6 km/h)"),
+      tableOutput("percentile_table"),
+
+      hr(),
+
       verbatimTextOutput("processing_info")
     )
   )
@@ -438,6 +447,7 @@ server <- function(input, output, session) {
       # Return list with data and metadata
       list(
         data = data_trf,
+        data_all = data_all,  # Keep the filtered original data for time calculations
         quantiles = quantiles_data,
         min_date = min_date,
         max_date = max_date,
@@ -532,8 +542,58 @@ server <- function(input, output, session) {
 
     pd <- processed_data()
 
-    # Get raw data with speed caps applied
-    scatter_data <- db_data() %>%
+    # Use the transformed data from processed_data to ensure consistency
+    # Extract unique observations from data_trf
+    scatter_data <- pd$data %>%
+      # Take one observation per (speed, hr) pair to get underlying data points
+      distinct(speed, hr, .keep_all = TRUE)
+
+    # X-axis label
+    x_label <- if (input$speed_units == "m/s") "Speed (m/s)" else "Speed (km/h)"
+
+    # Create scatter plot
+    ggplot(scatter_data, aes(x = speed, y = hr)) +
+      geom_point(alpha = 0.3, size = 0.8, color = "gray40") +
+      geom_smooth(method = "loess", aes(group = 1), color = "red", se = TRUE, linewidth = 1.2) +
+      geom_smooth(method = "lm", aes(group = 1), color = "blue", se = FALSE, linewidth = 1, linetype = "dashed") +
+      scale_y_continuous(limits = c(100, 200), breaks = seq(100, 200, by = 10)) +
+      theme_minimal() +
+      labs(x = x_label, y = "Heart Rate (bpm)",
+           title = "Speed vs Heart Rate (Scatter with Smooth)") +
+      theme(text = element_text(size = 12),
+            legend.position = "bottom")
+  })
+
+  # Speed distribution histogram
+  output$speed_histogram <- renderPlot({
+    req(processed_data())
+
+    pd <- processed_data()
+    data_trf <- pd$data
+
+    # Count number of points at each speed value
+    speed_counts <- data_trf %>%
+      group_by(speed) %>%
+      summarise(count = n(), .groups = "drop")
+
+    # X-axis label
+    x_label <- if (input$speed_units == "m/s") "Speed (m/s)" else "Speed (km/h)"
+
+    # Create histogram
+    ggplot(speed_counts, aes(x = speed, y = count)) +
+      geom_col(fill = "steelblue", alpha = 0.7) +
+      theme_minimal() +
+      labs(x = x_label, y = "Number of Points",
+           title = sprintf("Speed Distribution (%d-day periods)", input$period_length)) +
+      theme(text = element_text(size = 12))
+  })
+
+  # Percentile table for speeds >= 6 km/h
+  output$percentile_table <- renderTable({
+    req(processed_data())
+
+    # Use ALL data from db_data() (not just filtered view), each row = 1 second
+    all_raw_data <- db_data() %>%
       mutate(
         hr = as.numeric(heartrate),
         speed_ms = as.numeric(velocity_smooth),
@@ -541,64 +601,45 @@ server <- function(input, output, session) {
       ) %>%
       filter(!is.na(speed_ms), !is.na(hr), !is.na(date))
 
-    # Filter by minimum session date
-    min_date_filter <- ymd(input$min_session_date, tz = "UTC")
-    scatter_data <- scatter_data %>%
-      group_by(activity_id) %>%
-      filter(any(date >= min_date_filter)) %>%
-      ungroup()
-
-    # Add noise to old watch data (before 2025-04-14)
-    old_watch_cutoff <- ymd("2025-04-14", tz = "UTC")
-    scatter_data <- scatter_data %>%
-      mutate(
-        speed_ms = ifelse(date < old_watch_cutoff,
-                         speed_ms + rnorm(n(), 0, 0.15),
-                         speed_ms)
-      )
-
-    # Convert speed to km/h
-    scatter_data$speed_kmh <- scatter_data$speed_ms * 3.6
-
-    # Apply upper cap
-    scatter_data$speed_kmh <- pmin(scatter_data$speed_kmh, input$upper_cap)
-
-    # Filter by minimum speed
-    scatter_data <- scatter_data %>%
-      filter(speed_kmh >= input$min_speed)
-
-    # Select units
+    # Convert to selected units
     if (input$speed_units == "m/s") {
-      scatter_data$speed <- scatter_data$speed_ms
-      scatter_data$speed <- pmin(scatter_data$speed, input$upper_cap / 3.6)
-      scatter_data <- scatter_data %>% filter(speed >= input$min_speed / 3.6)
+      all_raw_data$speed <- all_raw_data$speed_ms
     } else {
-      scatter_data$speed <- scatter_data$speed_kmh
+      all_raw_data$speed <- all_raw_data$speed_ms * 3.6  # Convert to km/h
     }
 
-    # Random downsample to max_points
-    if (nrow(scatter_data) > input$max_points) {
-      scatter_data <- scatter_data %>%
-        slice_sample(n = input$max_points)
+    # Filter for speeds >= 6 km/h (or equivalent in m/s)
+    speed_threshold <- if (input$speed_units == "m/s") 6 / 3.6 else 6
+
+    filtered_data <- all_raw_data %>%
+      filter(speed >= speed_threshold)
+
+    if (nrow(filtered_data) == 0) {
+      return(data.frame(Message = "No data points >= 6 km/h"))
     }
 
-    # X-axis label
-    x_label <- if (input$speed_units == "m/s") "Speed (m/s)" else "Speed (km/h)"
+    # Calculate percentiles from the filtered data
+    percentiles <- c(seq(0, 90, by = 5), 87, 89, 92, 93, 94, 96, 98) %>% sort()
+    percentile_values <- quantile(filtered_data$speed, probs = percentiles / 100, na.rm = TRUE)
 
-    # Create scatter plot with date coloring
-    ggplot(scatter_data, aes(x = speed, y = hr, color = date)) +
-      geom_point(alpha = 0.3, size = 0.8) +
-      geom_smooth(method = "loess", aes(group = 1), color = "red", se = TRUE, linewidth = 1.2) +
-      geom_smooth(method = "lm", aes(group = 1), color = "blue", se = FALSE, linewidth = 1, linetype = "dashed") +
-      scale_y_continuous(limits = c(100, 200), breaks = seq(100, 200, by = 10)) +
-      scale_color_gradient(low = "gray80", high = "black") +
-      theme_minimal() +
-      labs(x = x_label, y = "Heart Rate (bpm)",
-           title = "Speed vs Heart Rate (Scatter with Smooth)",
-           color = "Date") +
-      theme(text = element_text(size = 12),
-            legend.position = "bottom")
-  })
+    # Calculate minutes spent above each percentile speed
+    minutes_above <- sapply(percentile_values, function(speed_val) {
+      # Each row in all_raw_data represents 1 second
+      seconds_above <- sum(filtered_data$speed > speed_val)
+      minutes_above <- seconds_above / 60
+      return(minutes_above)
+    })
+
+    # Create table
+    percentile_df <- data.frame(
+      Percentile = paste0(percentiles, "th"),
+      Speed = round(percentile_values, 2),
+      `Hours Above` = round(minutes_above / 60, 0),
+      Unit = if (input$speed_units == "m/s") "m/s" else "km/h"
+    )
+
+    percentile_df
+  }, striped = TRUE, hover = TRUE, bordered = TRUE)
 }
 
 # Run app
